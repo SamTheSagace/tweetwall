@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# your private data stays local
+data/*
+!data/bookmarks.sample.json

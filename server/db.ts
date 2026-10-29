@@ -1,0 +1,50 @@
+import Database from "better-sqlite3";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+export const DATA_DIR = join(import.meta.dirname, "..", "data");
+export const MEDIA_DIR = join(DATA_DIR, "media");
+mkdirSync(MEDIA_DIR, { recursive: true });
+
+export type MediaItem = {
+  type: "photo" | "video" | "gif";
+  /** Local file under data/media (photo, or poster for video/gif). */
+  file: string | null;
+  /** Remote URL, used when the local file is missing. */
+  remote: string;
+  /** Remote mp4 for video/gif. */
+  video?: string;
+  width?: number;
+  height?: number;
+};
+
+export type TweetStatus = "pending" | "ok" | "unavailable" | "error";
+
+export const db = new Database(join(DATA_DIR, "tweetwall.db"));
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS tweets (
+    id          TEXT PRIMARY KEY,
+    url         TEXT NOT NULL,
+    author      TEXT NOT NULL,
+    position    INTEGER NOT NULL DEFAULT 0,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    error       TEXT,
+    text        TEXT,
+    author_name TEXT,
+    created_at  TEXT,
+    media       TEXT NOT NULL DEFAULT '[]',
+    fetched_at  TEXT
+  );
+  CREATE TABLE IF NOT EXISTS tags (
+    id   INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+  );
+  CREATE TABLE IF NOT EXISTS tweet_tags (
+    tweet_id TEXT NOT NULL REFERENCES tweets(id) ON DELETE CASCADE,
+    tag_id   INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+    PRIMARY KEY (tweet_id, tag_id)
+  );
+`);
