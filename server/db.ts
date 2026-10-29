@@ -1,4 +1,4 @@
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -20,9 +20,21 @@ export type MediaItem = {
 
 export type TweetStatus = "pending" | "ok" | "unavailable" | "error";
 
-export const db = new Database(join(DATA_DIR, "tweetwall.db"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
+export const db = new DatabaseSync(join(DATA_DIR, "tweetwall.db"));
+db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+
+/** Run fn inside a transaction (node:sqlite has no built-in helper). */
+export function transaction<T>(fn: () => T): T {
+  db.exec("BEGIN");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS tweets (

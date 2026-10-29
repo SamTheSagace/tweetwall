@@ -5,7 +5,7 @@ A full-screen grid of my X bookmarks, with manual tags and tag filtering. It run
 ## Setup
 
 ```bash
-npm install   # needs Node >= 22.12 (see .nvmrc)
+npm install   # needs Node >= 22.13 (see .nvmrc)
 ```
 
 Put your list in `data/bookmarks.json` (see `data/bookmarks.sample.json` for the format).
@@ -23,7 +23,7 @@ npm run dev       # http://localhost:5173
 
 ## How it works
 
-- `server/`: Hono + SQLite (`data/tweetwall.db`). Serves `/api` and `/media`.
+- `server/`: Hono + built-in `node:sqlite` (`data/tweetwall.db`). Serves `/api` and `/media`.
 - `scripts/`: `import` reads the JSON into the DB. `enrich` fetches text and media from X's embed endpoint, with fxtwitter as a fallback, and saves images to `data/media/`.
 - `web/`: a Vite + Preact masonry grid. Tags are free strings: typing a tag reuses an existing one (case-insensitive) or creates a new one. A tag is deleted once no tweet uses it.
 

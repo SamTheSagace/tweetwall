@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { relative } from "node:path";
-import { db, MEDIA_DIR } from "./db.ts";
+import { db, MEDIA_DIR, transaction } from "./db.ts";
 
 const app = new Hono();
 
@@ -38,20 +38,19 @@ app.get("/api/tags", (c) =>
 );
 
 const insertTag = db.prepare("INSERT OR IGNORE INTO tags (name) VALUES (?)");
-const tagId = db.prepare("SELECT id FROM tags WHERE name = ?").pluck();
+const tagId = db.prepare("SELECT id FROM tags WHERE name = ?");
+const linkTag = db.prepare("INSERT OR IGNORE INTO tweet_tags (tweet_id, tag_id) VALUES (?, ?)");
 
 /** Replace a tweet's tags. New names create tags; unused tags are dropped. */
-const setTags = db.transaction((tweetId: string, names: string[]) => {
-  db.prepare("DELETE FROM tweet_tags WHERE tweet_id = ?").run(tweetId);
-  for (const name of names) {
-    insertTag.run(name);
-    db.prepare("INSERT OR IGNORE INTO tweet_tags (tweet_id, tag_id) VALUES (?, ?)").run(
-      tweetId,
-      tagId.get(name),
-    );
-  }
-  db.exec("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM tweet_tags)");
-});
+const setTags = (tweetId: string, names: string[]) =>
+  transaction(() => {
+    db.prepare("DELETE FROM tweet_tags WHERE tweet_id = ?").run(tweetId);
+    for (const name of names) {
+      insertTag.run(name);
+      linkTag.run(tweetId, (tagId.get(name) as { id: number }).id);
+    }
+    db.exec("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM tweet_tags)");
+  });
 
 app.put("/api/tweets/:id/tags", async (c) => {
   const id = c.req.param("id");
@@ -64,8 +63,8 @@ app.put("/api/tweets/:id/tags", async (c) => {
     .prepare(
       "SELECT g.name FROM tweet_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.tweet_id = ? ORDER BY g.name",
     )
-    .pluck()
-    .all(id);
+    .all(id)
+    .map((r) => r.name);
   return c.json({ tags });
 });
 

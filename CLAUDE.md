@@ -7,6 +7,6 @@
 
 ## Project
 - Local-only personal app; never commit anything in `data/` except `bookmarks.sample.json` (private bookmarks, DB, media).
-- Stack: Hono + better-sqlite3 (`server/`), Vite + Preact (`web/`), scripts in `scripts/` (import, enrich).
+- Stack: Hono + node:sqlite (built-in, no native deps) (`server/`), Vite + Preact (`web/`), scripts in `scripts/` (import, enrich).
 - `npm run typecheck` before committing.
 - Roadmap: v2 LLM tag suggestions + yes/no review page; later a "save to tweetwall" browser extension.

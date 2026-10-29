@@ -10,13 +10,11 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.5",
-    "better-sqlite3": "^13.0.3",
     "hono": "^4.13.14",
     "preact": "^11.1.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",
     "concurrently": "^10.0.6",
     "tsx": "^4.23.15",
@@ -26,6 +24,6 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   }
 }
