@@ -143,12 +143,14 @@ main { padding: 8px; }
 }
 .card footer a { overflow: hidden; text-overflow: ellipsis; }
 .card footer a:hover b { text-decoration: underline; }
-/* Text-only cards: stretch the footer link over the whole card; tags stay on top. */
-.card.text-only { position: relative; }
-.card.text-only:hover { background: var(--card-hi); }
-.card.text-only footer a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.card.text-only .tags { position: relative; z-index: 1; }
-.card.text-only .tags:focus-within { z-index: 2; }
+/* Stretch the footer link over the whole card. Media (its own link, so video
+   hover and dots still work) and tags sit on top. */
+.card { position: relative; }
+.card:hover { background: var(--card-hi); }
+.card footer a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.card .media, .card .tags { z-index: 1; }
+.card .tags { position: relative; }
+.card .tags:focus-within { z-index: 2; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 10px; }
 .tag {
