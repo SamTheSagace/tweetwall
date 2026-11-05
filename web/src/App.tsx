@@ -64,7 +64,13 @@ export function App() {
     }
   };
 
-  if (error) return <div class="empty">Can't reach the API: {error}. Is <code>npm run dev</code> running?</div>;
+  if (error)
+    return (
+      <div class="empty">
+        Can't reach the API ({error}).<br />
+        Check the <code>[api]</code> lines in the terminal running <code>npm run dev</code>.
+      </div>
+    );
   if (!tweets) return <div class="empty">Loading…</div>;
   if (!tweets.length)
     return (

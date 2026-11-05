@@ -71,11 +71,13 @@ app.put("/api/tweets/:id/tags", async (c) => {
 app.use(
   "/media/*",
   serveStatic({
-    root: relative(process.cwd(), MEDIA_DIR),
+    // serveStatic wants a relative path with forward slashes, even on Windows.
+    root: relative(process.cwd(), MEDIA_DIR).replaceAll("\\", "/"),
     rewriteRequestPath: (p) => p.replace(/^\/media/, ""),
   }),
 );
 
 const port = 3001;
-serve({ fetch: app.fetch, port });
-console.log(`api on http://localhost:${port}`);
+// 127.0.0.1 only: never reachable from other devices on your network.
+serve({ fetch: app.fetch, port, hostname: "127.0.0.1" });
+console.log(`api on http://127.0.0.1:${port}`);

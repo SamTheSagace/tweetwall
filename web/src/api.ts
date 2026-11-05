@@ -19,7 +19,11 @@ export type Tweet = {
   tags: string[];
 };
 
-export const fetchTweets = (): Promise<Tweet[]> => fetch("/api/tweets").then((r) => r.json());
+export async function fetchTweets(): Promise<Tweet[]> {
+  const res = await fetch("/api/tweets");
+  if (!res.ok) throw new Error(`API answered HTTP ${res.status}`);
+  return res.json();
+}
 
 export async function saveTags(id: string, tags: string[]): Promise<string[]> {
   const res = await fetch(`/api/tweets/${id}/tags`, {
