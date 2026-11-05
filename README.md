@@ -5,7 +5,7 @@ A full-screen grid of my X bookmarks, with manual tags and tag filtering. It run
 ## Setup
 
 ```bash
-npm install   # needs Node >= 22.13 (see .nvmrc)
+npm install   # needs Node >= 22.18 (see .nvmrc)
 ```
 
 Put your list in `data/bookmarks.json` (see `data/bookmarks.sample.json` for the format).
