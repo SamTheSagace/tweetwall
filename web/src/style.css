@@ -78,6 +78,7 @@ main { padding: 8px; }
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: visible;
+  position: relative;
   display: flex;
   flex-direction: column;
 }
@@ -145,7 +146,6 @@ main { padding: 8px; }
 .card footer a:hover b { text-decoration: underline; }
 /* Stretch the footer link over the whole card. Media (its own link, so video
    hover and dots still work) and tags sit on top. */
-.card { position: relative; }
 .card:hover { background: var(--card-hi); }
 .card footer a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card .media, .card .tags { z-index: 1; }
