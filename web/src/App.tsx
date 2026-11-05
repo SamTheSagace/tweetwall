@@ -229,22 +229,22 @@ function Media({ tweet: t }: { tweet: Tweet }) {
   const isMotion = m.type !== "photo" && m.video;
   return (
     <div class="media" style={{ aspectRatio: ratio }}>
-      {isMotion ? (
-        <video
-          src={m.video}
-          poster={mediaSrc(m)}
-          muted
-          loop
-          playsInline
-          preload="none"
-          onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
-          onMouseLeave={(e) => e.currentTarget.pause()}
-        />
-      ) : (
-        <a href={t.url} target="_blank" rel="noreferrer">
+      <a class="media-link" href={t.url} target="_blank" rel="noreferrer" title="Open on X">
+        {isMotion ? (
+          <video
+            src={m.video}
+            poster={mediaSrc(m)}
+            muted
+            loop
+            playsInline
+            preload="none"
+            onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
+            onMouseLeave={(e) => e.currentTarget.pause()}
+          />
+        ) : (
           <img src={mediaSrc(m)} loading="lazy" decoding="async" alt="" />
-        </a>
-      )}
+        )}
+      </a>
       {m.type !== "photo" && <span class="badge">{m.type === "gif" ? "GIF" : "▶"}</span>}
       {t.media.length > 1 && (
         <div class="dots">
