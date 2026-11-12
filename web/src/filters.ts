@@ -5,7 +5,8 @@ export const UNTAGGED = "__untagged__";
 export type Sort = "saved" | "newest" | "oldest";
 export type Kind = "all" | "text" | "media";
 
-export const SORTS: [Sort, string][] = [["saved", "saved order"], ["newest", "newest"], ["oldest", "oldest"]];
+// "saved" is the bookmark export order (when you saved them), not the post date.
+export const SORTS: [Sort, string][] = [["saved", "saved"], ["newest", "newest"], ["oldest", "oldest"]];
 export const MATCHES: ["contains" | "exact", string][] = [["contains", "contains"], ["exact", "exact"]];
 export const KINDS: [Kind, string][] = [["all", "all"], ["text", "text only"], ["media", "with media"]];
 
