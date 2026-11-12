@@ -10,3 +10,4 @@
 - Stack: Hono + node:sqlite (built-in, no native deps) (`server/`), Vite + Preact (`web/`), scripts in `scripts/` (import, enrich).
 - `npm run typecheck` before committing.
 - Roadmap: v2 LLM tag suggestions + yes/no review page; later a "save to tweetwall" browser extension.
+- Idea, if the tag list gets long: replace the tag chip row (`web/src/components/TagFilter.tsx`) with a searchable multi-select dropdown (an "untagged" entry, matching any of the selected tags). The chips are fine for now.

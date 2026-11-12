@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { relative } from "node:path";
@@ -20,7 +20,7 @@ app.get("/api/tweets", (c) => {
     rows.map((r) => ({
       ...r,
       media: JSON.parse(r.media),
-      tags: (JSON.parse(r.tags) as string[]).sort(),
+      tags: (JSON.parse(r.tags) as string[]).sort((a, b) => a.localeCompare(b)),
     })),
   );
 });
@@ -66,6 +66,48 @@ app.put("/api/tweets/:id/tags", async (c) => {
     .all(id)
     .map((r) => r.name);
   return c.json({ tags });
+});
+
+/** Parse a `{ tag, ids }` body shared by the bulk routes. */
+async function readBulkBody(c: Context) {
+  const body = await c.req.json<{ tag: unknown; ids: unknown }>();
+  const name = typeof body.tag === "string" ? body.tag.trim() : "";
+  if (!name || !Array.isArray(body.ids)) return null;
+  return { name, ids: body.ids.map(String) };
+}
+
+/**
+ * Add one tag to many tweets at once, keeping their existing tags.
+ * Returns the ids that actually gained it, so the change can be undone exactly.
+ */
+app.post("/api/tags/bulk", async (c) => {
+  const body = await readBulkBody(c);
+  if (!body) return c.json({ error: "need a tag and an ids array" }, 400);
+  const exists = db.prepare("SELECT 1 FROM tweets WHERE id = ?");
+  const added = transaction(() => {
+    insertTag.run(body.name);
+    const id = (tagId.get(body.name) as { id: number }).id;
+    return body.ids.filter((tweetId) => exists.get(tweetId) && linkTag.run(tweetId, id).changes);
+  });
+  // The stored spelling wins when the name only differs by case.
+  const tag = (db.prepare("SELECT name FROM tags WHERE name = ?").get(body.name) as { name: string }).name;
+  return c.json({ tag, added });
+});
+
+/** Remove one tag from many tweets (used to undo a bulk add). Unused tags are dropped. */
+app.post("/api/tags/bulk-remove", async (c) => {
+  const body = await readBulkBody(c);
+  if (!body) return c.json({ error: "need a tag and an ids array" }, 400);
+  const row = tagId.get(body.name) as { id: number } | undefined;
+  if (!row) return c.json({ removed: 0 });
+  const unlink = db.prepare("DELETE FROM tweet_tags WHERE tweet_id = ? AND tag_id = ?");
+  const removed = transaction(() => {
+    let n = 0;
+    for (const tweetId of body.ids) n += Number(unlink.run(tweetId, row.id).changes);
+    db.exec("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM tweet_tags)");
+    return n;
+  });
+  return c.json({ removed });
 });
 
 app.use(

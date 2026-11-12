@@ -1,0 +1,120 @@
+import { useEffect, useState } from "preact/hooks";
+
+/** Tag picker + "tag all N": adds one tag to every tweet the current filters show. */
+export function BulkTag({ count, tagNames, onApply }: {
+  count: number;
+  tagNames: string[];
+  onApply: (tag: string) => Promise<number>;
+}) {
+  const [value, setValue] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const [busy, setBusy] = useState(false);
+
+  // Reuse an existing tag's spelling when it only differs by case.
+  const raw = value.trim();
+  const tag = tagNames.find((g) => g.toLowerCase() === raw.toLowerCase()) ?? raw;
+  const options = tagNames.filter((g) => g.toLowerCase().includes(raw.toLowerCase()) && g !== tag).slice(0, 8);
+  const plural = (n: number) => (n === 1 ? "" : "s");
+
+  useEffect(() => setHi(-1), [value]);
+
+  const pick = (name: string) => {
+    setValue(name);
+    setOpen(false);
+  };
+
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    if (!tag || !count || !confirm(`Add the tag "${tag}" to ${count} tweet${plural(count)}?`)) return;
+    setBusy(true);
+    try {
+      const added = await onApply(tag);
+      // Success shows in the undo message; only explain when nothing changed.
+      if (!added) alert(`Every one of these tweets already has "${tag}".`);
+      setValue("");
+    } catch (err) {
+      alert(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        setOpen(true);
+        setHi((h) => Math.min(h + 1, options.length - 1));
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        setHi((h) => Math.max(h - 1, 0));
+        break;
+      case "Enter":
+        // Enter on a highlighted suggestion picks it; otherwise it submits the form.
+        if (open && options[hi]) {
+          e.preventDefault();
+          pick(options[hi]);
+        }
+        break;
+      case "Escape":
+        if (open) setOpen(false);
+        else setValue("");
+        break;
+    }
+  };
+
+  const showList = open && options.length > 0;
+
+  return (
+    <form class="bulk-form" onSubmit={submit}>
+      <div class="bulk-picker">
+        <input
+          value={value}
+          placeholder="tag…"
+          aria-label="Tag to add to all results"
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls="bulk-tag-list"
+          autocomplete="off"
+          disabled={busy}
+          onInput={(e) => {
+            setValue(e.currentTarget.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          // Delay so a click on a suggestion lands before the list disappears.
+          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onKeyDown={onKeyDown}
+        />
+        {value && !busy && (
+          <button type="button" class="bulk-clear" aria-label="Clear tag" onClick={() => setValue("")}>
+            ×
+          </button>
+        )}
+        {showList && (
+          <ul class="suggest bulk-suggest" id="bulk-tag-list" role="listbox">
+            {options.map((o, j) => (
+              <li
+                key={o}
+                role="option"
+                aria-selected={j === hi}
+                class={j === hi ? "on" : ""}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(o);
+                }}
+              >
+                {o}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <button class="chip bulk" type="submit" disabled={busy || !tag || !count}>
+        + tag all {count}
+      </button>
+    </form>
+  );
+}

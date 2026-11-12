@@ -35,4 +35,22 @@ export async function saveTags(id: string, tags: string[]): Promise<string[]> {
   return (await res.json()).tags;
 }
 
+async function postJson<T>(url: string, body: unknown, what: string): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${what} failed (${res.status})`);
+  return res.json();
+}
+
+/** Add one tag to many tweets. Returns the stored tag name and the ids that gained it. */
+export const addTagToMany = (tag: string, ids: string[]) =>
+  postJson<{ tag: string; added: string[] }>("/api/tags/bulk", { tag, ids }, "bulk tagging");
+
+/** Remove one tag from many tweets. */
+export const removeTagFromMany = (tag: string, ids: string[]) =>
+  postJson<{ removed: number }>("/api/tags/bulk-remove", { tag, ids }, "bulk untagging");
+
 export const mediaSrc = (m: MediaItem) => (m.file ? `/media/${m.file}` : m.remote);
