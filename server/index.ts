@@ -68,6 +68,28 @@ app.put("/api/tweets/:id/tags", async (c) => {
   return c.json({ tags });
 });
 
+/**
+ * Move tweets to the trash or restore them. Trashed tweets keep their row (so a
+ * re-import can't bring them back), they're only marked with deleted_at.
+ */
+app.post("/api/tweets/trash", async (c) => {
+  const body = await c.req.json<{ ids: unknown; trashed: unknown }>();
+  if (!Array.isArray(body.ids) || typeof body.trashed !== "boolean")
+    return c.json({ error: "need an ids array and a trashed boolean" }, 400);
+  const mark = db.prepare(
+    `UPDATE tweets SET deleted_at = CASE WHEN ? THEN datetime('now') ELSE NULL END
+     WHERE id = ? RETURNING deleted_at`,
+  );
+  const flag = body.trashed ? 1 : 0;
+  const ids = body.ids.map(String);
+  const deleted_at = transaction(() => {
+    let stamp: string | null = null;
+    for (const id of ids) stamp = (mark.get(flag, id) as { deleted_at: string | null } | undefined)?.deleted_at ?? stamp;
+    return stamp;
+  });
+  return c.json({ deleted_at });
+});
+
 /** Parse a `{ tag, ids }` body shared by the bulk routes. */
 async function readBulkBody(c: Context) {
   const body = await c.req.json<{ tag: unknown; ids: unknown }>();

@@ -48,7 +48,8 @@ db.exec(`
     author_name TEXT,
     created_at  TEXT,
     media       TEXT NOT NULL DEFAULT '[]',
-    fetched_at  TEXT
+    fetched_at  TEXT,
+    deleted_at  TEXT
   );
   CREATE TABLE IF NOT EXISTS tags (
     id   INTEGER PRIMARY KEY,
@@ -60,3 +61,10 @@ db.exec(`
     PRIMARY KEY (tweet_id, tag_id)
   );
 `);
+
+// Migration for databases created before soft delete existed.
+const tweetColumns = db.prepare("PRAGMA table_info(tweets)").all() as { name: string }[];
+if (!tweetColumns.some((c) => c.name === "deleted_at")) {
+  // Trashed tweets keep their row (so a re-import can't bring them back); this marks them.
+  db.exec("ALTER TABLE tweets ADD COLUMN deleted_at TEXT");
+}

@@ -249,9 +249,10 @@ main { padding: 8px; }
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  line-clamp: 4;
   overflow: hidden;
 }
-.text-only .text { -webkit-line-clamp: 14; font-size: 15px; }
+.text-only .text { -webkit-line-clamp: 14; line-clamp: 14; font-size: 15px; }
 .card footer {
   display: flex;
   justify-content: space-between;
@@ -267,6 +268,31 @@ main { padding: 8px; }
 .card:hover { background: var(--card-hi); }
 .card footer a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card .media, .card .tags { z-index: 1; }
+
+/* Trash / restore button: top-right corner, shown on hover (always on touch screens). */
+.trash-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.card:hover .trash-btn, .trash-btn:focus-visible, .trash-btn.restore { opacity: 1; }
+.trash-btn:hover { background: #b91c1c; }
+.trash-btn.restore { font-size: 12px; font-weight: 600; background: var(--accent); color: var(--bg); }
+.trash-btn.restore:hover { background: var(--accent); filter: brightness(1.1); }
+@media (hover: none) { .trash-btn { opacity: 1; } }
+.trash-toggle { align-self: flex-end; }
 .card .tags { position: relative; }
 .card .tags:focus-within { z-index: 2; }
 

@@ -28,6 +28,7 @@ export function Masonry(props: {
   tweets: Tweet[];
   tagNames: string[];
   onTags: (id: string, tags: string[]) => void;
+  onTrash: (id: string, trashed: boolean) => void;
   onEnd: () => void;
 }) {
   const n = useColumns();
@@ -74,7 +75,9 @@ export function Masonry(props: {
     return () => io.disconnect();
   }, []);
 
-  const card = (t: Tweet) => <Card key={t.id} tweet={t} tagNames={props.tagNames} onTags={props.onTags} />;
+  const card = (t: Tweet) => (
+    <Card key={t.id} tweet={t} tagNames={props.tagNames} onTags={props.onTags} onTrash={props.onTrash} />
+  );
 
   return (
     <main>

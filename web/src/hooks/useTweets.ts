@@ -1,10 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
-import { addTagToMany, fetchTweets, removeTagFromMany, saveTags, type Tweet } from "../api.ts";
+import { addTagToMany, fetchTweets, removeTagFromMany, saveTags, setTrashed, type Tweet } from "../api.ts";
 
 /** The last tag change, kept so it can be undone (one step only). */
 export type Change =
   | { kind: "set"; id: string; prev: string[]; label: string }
-  | { kind: "bulk"; tag: string; ids: string[]; label: string };
+  | { kind: "bulk"; tag: string; ids: string[]; label: string }
+  | { kind: "trash"; ids: string[]; trashed: boolean; label: string };
 
 const byName = (a: string, b: string) => a.localeCompare(b);
 
@@ -58,12 +59,37 @@ export function useTweets() {
     return added.length;
   };
 
+  /** Move tweets to the trash or back. Resolves to whether it worked. */
+  const writeTrashed = async (ids: string[], trashed: boolean) => {
+    try {
+      const deleted_at = await setTrashed(ids, trashed);
+      const set = new Set(ids);
+      setTweets((ts) => ts!.map((t) => (set.has(t.id) ? { ...t, deleted_at } : t)));
+      return true;
+    } catch (e) {
+      alert(String(e));
+      return false;
+    }
+  };
+
+  const trashMany = async (ids: string[], trashed: boolean) => {
+    if (!ids.length || !(await writeTrashed(ids, trashed))) return;
+    const what = ids.length === 1 ? "" : ` ${ids.length} tweets`;
+    setLast({ kind: "trash", ids, trashed, label: trashed ? `Moved${what} to trash` : `Restored${what} from trash` });
+  };
+  const trash = (id: string, trashed: boolean) => trashMany([id], trashed);
+
   /** Revert the last change. Resolves to its label, or null if there was nothing to undo. */
   const undo = async () => {
     const change = last;
     if (!change) return null;
     setLast(null);
-    if (change.kind === "set") {
+    if (change.kind === "trash") {
+      if (!(await writeTrashed(change.ids, !change.trashed))) {
+        setLast(change);
+        return null;
+      }
+    } else if (change.kind === "set") {
       // writeTags already reported the error; keep the change so it can be retried.
       if (!(await writeTags(change.id, change.prev))) {
         setLast(change);
@@ -85,5 +111,5 @@ export function useTweets() {
     return change.label;
   };
 
-  return { tweets, error, updateTags, bulkAddTag, last, undo };
+  return { tweets, error, updateTags, bulkAddTag, trash, trashMany, last, undo };
 }

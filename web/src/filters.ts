@@ -18,6 +18,8 @@ export type Filters = {
   matchAll: boolean;
   kind: Kind;
   sort: Sort;
+  /** Show only trashed tweets instead of only live ones. */
+  trash: boolean;
 };
 
 function matchesKind(t: Tweet, kind: Kind) {
@@ -70,7 +72,7 @@ function sortByDate(list: Tweet[], sort: Sort) {
 export function applyFilters(tweets: Tweet[], f: Filters) {
   const matches = buildMatcher(f.query, f.exact);
   const list = tweets.filter(
-    (t) => matchesKind(t, f.kind) && matchesTags(t, f.selected, f.matchAll) && (!matches || matches(t)),
+    (t) => Boolean(t.deleted_at) === f.trash && matchesKind(t, f.kind) && matchesTags(t, f.selected, f.matchAll) && (!matches || matches(t)),
   );
   return sortByDate(list, f.sort);
 }

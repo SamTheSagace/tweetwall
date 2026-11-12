@@ -10,7 +10,8 @@ import { useTweets } from "./hooks/useTweets.ts";
 const PAGE = 60;
 
 export function App() {
-  const { tweets, error, updateTags, bulkAddTag, last, undo } = useTweets();
+  const { tweets, error, updateTags, bulkAddTag, trash, trashMany, last, undo } = useTweets();
+  const [showTrash, setShowTrash] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [matchAll, setMatchAll] = useState(true);
   const [query, setQuery] = useState("");
@@ -19,16 +20,27 @@ export function App() {
   const [kind, setKind] = useState<Kind>("all");
   const [shown, setShown] = useState(PAGE);
 
-  const allTags = useMemo(() => countTags(tweets ?? []), [tweets]);
+  // Tag counts and totals only consider tweets that aren't in the trash.
+  const live = useMemo(() => (tweets ?? []).filter((t) => !t.deleted_at), [tweets]);
+  const trashCount = (tweets?.length ?? 0) - live.length;
+  // Tweets that could not be fetched: deleted/protected ("unavailable") or failing ("error").
+  const broken = useMemo(() => live.filter((t) => t.status === "unavailable" || t.status === "error"), [live]);
+
+  const cleanUp = () => {
+    const n = broken.length;
+    if (confirm(`Move ${n} tweet${n === 1 ? "" : "s"} that can't be loaded to the trash? You can restore them from there.`))
+      trashMany(broken.map((t) => t.id), true);
+  };
+  const allTags = useMemo(() => countTags(live), [live]);
   const tagNames = useMemo(() => allTags.map(([n]) => n), [allTags]);
-  const untaggedCount = useMemo(() => (tweets ?? []).filter((t) => !t.tags.length).length, [tweets]);
+  const untaggedCount = useMemo(() => live.filter((t) => !t.tags.length).length, [live]);
 
   const filtered = useMemo(
-    () => applyFilters(tweets ?? [], { query, exact: match === "exact", selected, matchAll, kind, sort }),
-    [tweets, query, match, selected, matchAll, kind, sort],
+    () => applyFilters(tweets ?? [], { query, exact: match === "exact", selected, matchAll, kind, sort, trash: showTrash }),
+    [tweets, query, match, selected, matchAll, kind, sort, showTrash],
   );
 
-  useEffect(() => setShown(PAGE), [selected, matchAll, query, match, sort, kind]);
+  useEffect(() => setShown(PAGE), [selected, matchAll, query, match, sort, kind, showTrash]);
 
   const filtering = query.trim() !== "" || selected.length > 0 || kind !== "all";
 
@@ -91,7 +103,7 @@ export function App() {
                 value={query}
                 onInput={(e) => setQuery(e.currentTarget.value)}
               />
-              {filtering && (
+              {filtering && !showTrash && (
                 <BulkTag
                   count={filtered.length}
                   tagNames={tagNames}
@@ -102,7 +114,7 @@ export function App() {
             </div>
             <div class="search-meta">
               <span class="count">
-                {filtered.length} / {tweets.length} tweets
+                {filtered.length} / {showTrash ? `${trashCount} in trash` : `${live.length} tweets`}
               </span>
             </div>
           </search>
@@ -115,6 +127,18 @@ export function App() {
               <span class="view-label">Show</span>
               <Segmented label="Content" value={kind} options={KINDS} onChange={setKind} />
             </div>
+            {broken.length > 0 && !showTrash && (
+              <button class="chip trash-toggle" onClick={cleanUp} title="Unavailable or failing tweets">
+                clean up {broken.length} broken
+              </button>
+            )}
+            <button
+              class={`chip trash-toggle ${showTrash ? "on" : ""}`}
+              aria-pressed={showTrash}
+              onClick={() => setShowTrash(!showTrash)}
+            >
+              {showTrash ? "← back to tweets" : "trash"} <small>{trashCount}</small>
+            </button>
           </div>
         </div>
       </header>
@@ -122,9 +146,10 @@ export function App() {
         tweets={filtered.slice(0, shown)}
         tagNames={tagNames}
         onTags={updateTags}
+        onTrash={trash}
         onEnd={() => setShown((n) => (n < filtered.length ? n + PAGE : n))}
       />
-      {!filtered.length && <div class="empty">Nothing matches.</div>}
+      {!filtered.length && <div class="empty">{showTrash && !trashCount ? "The trash is empty." : "Nothing matches."}</div>}
       <UndoToast last={last} undo={undo} />
     </>
   );

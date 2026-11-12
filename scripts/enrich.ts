@@ -22,9 +22,16 @@ class RateLimited extends Error {}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const UA = { "user-agent": "Mozilla/5.0 (tweetwall; personal bookmarks viewer)" };
 
-/** Remove the trailing t.co link X appends for attached media. */
+/** Remove the trailing t.co link X appends for attached media (trim() eats the space before it). */
 const cleanText = (text: string, hasMedia: boolean) =>
-  (hasMedia ? text.replace(/\s*https:\/\/t\.co\/\w+$/, "") : text).trim();
+  (hasMedia ? text.trim().replace(/https:\/\/t\.co\/\w+$/, "") : text).trim();
+
+/** Map either source's media type ("animated_gif" / "gif" / "video" / "photo") to ours. */
+function toMediaType(raw: string): MediaItem["type"] {
+  if (raw === "video") return "video";
+  if (raw === "gif" || raw === "animated_gif") return "gif";
+  return "photo";
+}
 
 async function fromSyndication(id: string): Promise<Tweet> {
   const token = ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "");
@@ -41,7 +48,7 @@ async function fromSyndication(id: string): Promise<Tweet> {
   if (t.__typename === "TweetTombstone") throw new Unavailable(t.tombstone?.text?.text ?? "tombstone");
 
   const media: MediaItem[] = (t.mediaDetails ?? []).map((m: any) => {
-    const type = m.type === "animated_gif" ? "gif" : m.type === "video" ? "video" : "photo";
+    const type = toMediaType(m.type);
     const mp4 = (m.video_info?.variants ?? [])
       .filter((v: any) => v.content_type === "video/mp4")
       .sort((a: any, b: any) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0]?.url;
@@ -73,7 +80,7 @@ async function fromFxTwitter(id: string, author: string): Promise<Tweet> {
   const media: MediaItem[] = (t.media?.all ?? []).map((m: any) => {
     const isVideo = m.type === "video" || m.type === "gif";
     return {
-      type: m.type === "gif" ? "gif" : m.type === "video" ? "video" : "photo",
+      type: toMediaType(m.type),
       file: null,
       remote: isVideo ? m.thumbnail_url : m.url,
       video: isVideo ? m.url : undefined,
@@ -113,10 +120,11 @@ async function enrich(id: string, author: string): Promise<Tweet> {
   }
   for (const [i, m] of tweet.media.entries()) {
     if (!m.remote) continue;
-    const ext = m.remote.split("?")[0].match(/\.(jpe?g|png|webp|gif)$/i)?.[1] ?? "jpg";
+    const ext = /\.(jpe?g|png|webp|gif)$/i.exec(m.remote.split("?")[0])?.[1] ?? "jpg";
     const file = `${id}_${i}.${ext}`;
     try {
-      if (!existsSync(join(MEDIA_DIR, file))) await download(m.remote, join(MEDIA_DIR, file));
+      // Sequential on purpose: one download at a time is gentler on the CDN.
+      if (!existsSync(join(MEDIA_DIR, file))) await download(m.remote, join(MEDIA_DIR, file)); // NOSONAR
       m.file = file;
     } catch (e) {
       console.warn(`  ${(e as Error).message} (will use remote URL)`);
@@ -128,7 +136,7 @@ async function enrich(id: string, author: string): Promise<Tweet> {
 const statuses = retryErrors ? ["pending", "error"] : ["pending"];
 const todo = db
   .prepare(
-    `SELECT id, author FROM tweets WHERE status IN (${statuses.map(() => "?").join(",")}) ORDER BY position`,
+    `SELECT id, author FROM tweets WHERE status IN (${statuses.map(() => "?").join(",")}) AND deleted_at IS NULL ORDER BY position`,
   )
   .all(...statuses)
   .slice(0, limit) as { id: string; author: string }[];
@@ -170,7 +178,8 @@ for (let i = 0; i < todo.length; i++) {
       break;
     }
   }
-  await sleep(DELAY_MS);
+  // Sequential on purpose: one tweet per DELAY_MS to stay under the unofficial endpoints' rate limits.
+  await sleep(DELAY_MS); // NOSONAR
 }
 
 console.log(`\nDone: ${ok} ok, ${gone} unavailable, ${failed} errors.`);

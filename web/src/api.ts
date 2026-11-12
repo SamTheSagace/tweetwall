@@ -17,6 +17,8 @@ export type Tweet = {
   created_at: string | null;
   media: MediaItem[];
   tags: string[];
+  /** Set when the tweet is in the trash (kept in the DB so re-imports skip it). */
+  deleted_at: string | null;
 };
 
 export async function fetchTweets(): Promise<Tweet[]> {
@@ -52,5 +54,10 @@ export const addTagToMany = (tag: string, ids: string[]) =>
 /** Remove one tag from many tweets. */
 export const removeTagFromMany = (tag: string, ids: string[]) =>
   postJson<{ removed: number }>("/api/tags/bulk-remove", { tag, ids }, "bulk untagging");
+
+/** Move tweets to the trash (true) or restore them (false). Resolves to the stored timestamp. */
+export const setTrashed = async (ids: string[], trashed: boolean) =>
+  (await postJson<{ deleted_at: string | null }>("/api/tweets/trash", { ids, trashed }, trashed ? "trashing" : "restoring"))
+    .deleted_at;
 
 export const mediaSrc = (m: MediaItem) => (m.file ? `/media/${m.file}` : m.remote);
