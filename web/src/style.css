@@ -439,3 +439,129 @@ main { padding: 8px; }
 }
 .setting input[type="number"]:focus { outline: none; border-color: var(--accent); }
 .setting input:disabled { opacity: 0.5; }
+
+/* Quoted tweet / article / link card inside a card. Sits above the stretched
+   card link so it opens its own target. */
+.embed {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 10px 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.embed:hover { border-color: var(--muted); }
+.embed-pic {
+  position: relative;
+  background: var(--card-hi);
+  max-height: 240px;
+  overflow: hidden;
+}
+.embed-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.embed-body { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; min-width: 0; }
+.embed-kind {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.embed-kind b { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.embed-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.embed-desc, .embed-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.embed-desc { color: var(--muted); font-size: 13px; -webkit-line-clamp: 3; line-clamp: 3; }
+.embed-text { font-size: 13px; -webkit-line-clamp: 6; line-clamp: 6; }
+/* Quote: header and text padded, its picture full width under them. */
+.embed.quote { gap: 4px; padding-top: 8px; }
+.embed.quote > .embed-kind, .embed.quote > .embed-text { padding: 0 10px; }
+.embed.quote > .embed-text:last-child, .embed.quote > .embed-kind:last-child { padding-bottom: 8px; }
+.embed.quote .embed-pic { margin-top: 4px; }
+.embed.unavailable { border-style: dashed; padding: 8px 10px; font-size: 13px; }
+.embed.unavailable > .embed-kind { padding: 0; }
+/* Link card with a square-ish image: thumbnail on the left. */
+.embed.link.compact { flex-direction: row; align-items: stretch; }
+.embed-thumb { width: 84px; flex: none; object-fit: cover; background: var(--card-hi); }
+.embed.compact .embed-title { -webkit-line-clamp: 2; line-clamp: 2; }
+.embed.compact .embed-desc { -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* Previous / next arrows on multi-media tweets: shown on hover (always on touch). */
+.media-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.media-nav.prev { left: 8px; }
+.media-nav.next { right: 8px; }
+.media-nav:hover { background: rgb(0 0 0 / 0.85); }
+.media-count {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.media:hover .media-nav, .media:hover .media-count, .media-nav:focus-visible { opacity: 1; }
+@media (hover: none) { .media-nav, .media-count { opacity: 1; } }
+
+/* Expanded long text: same height as when clamped, scrolls inside. Above the
+   stretched card link so the wheel and text selection reach it. */
+.text.scroll {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  position: relative;
+  z-index: 1;
+  padding-right: 4px;
+}
+.more-row { position: relative; z-index: 1; display: flex; gap: 12px; margin: 2px 12px 0; }
+.more {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.more:hover { text-decoration: underline; }

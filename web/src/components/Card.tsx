@@ -1,6 +1,8 @@
 import type { Tweet } from "../api.ts";
+import { Embed } from "./Embed.tsx";
 import { Media } from "./Media.tsx";
 import { TagEditor } from "./TagEditor.tsx";
+import { TweetText } from "./TweetText.tsx";
 
 function statusText(status: Tweet["status"]) {
   return status === "pending" ? "Not fetched yet (npm run enrich)" : `Tweet ${status}`;
@@ -22,7 +24,7 @@ export function Card({ tweet: t, tagNames, onTags, onTrash }: {
   const date = t.created_at ? new Date(t.created_at).toLocaleDateString() : null;
   const ok = t.status === "ok";
   return (
-    <article class={`card ${t.media.length ? "" : "text-only"} ${ok ? "" : "dim"}`}>
+    <article class={`card ${t.media.length || t.embed ? "" : "text-only"} ${ok ? "" : "dim"}`}>
       {t.media.length > 0 && <Media tweet={t} />}
       <button
         class={`trash-btn ${trashed ? "restore" : ""}`}
@@ -32,8 +34,9 @@ export function Card({ tweet: t, tagNames, onTags, onTrash }: {
       >
         {trashed ? "restore" : <TrashIcon />}
       </button>
-      {ok && t.text && <p class="text">{t.text}</p>}
+      {ok && t.text && <TweetText text={t.text} truncated={t.truncated} url={t.url} />}
       {!ok && <p class="text muted">{statusText(t.status)}</p>}
+      {t.embed && <Embed embed={t.embed} />}
       <footer>
         <a href={t.url} target="_blank" rel="noreferrer" title="Open on X">
           <b>{t.author_name || t.author}</b> <span class="muted">@{t.author}</span>

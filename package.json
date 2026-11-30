@@ -7,9 +7,11 @@
     "dev": "concurrently -k -n api,web -c blue,magenta \"node --watch server/index.ts\" \"vite\"",
     "import": "tsx scripts/import.ts",
     "enrich": "tsx scripts/enrich.ts",
+    "enrich:refresh": "tsx scripts/enrich.ts --refresh",
     "typecheck": "tsc --noEmit",
     "preimport": "node scripts/check-node.js",
-    "preenrich": "node scripts/check-node.js"
+    "preenrich": "node scripts/check-node.js",
+    "preenrich:refresh": "node scripts/check-node.js"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.5",

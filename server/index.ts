@@ -20,6 +20,8 @@ app.get("/api/tweets", (c) => {
     rows.map((r) => ({
       ...r,
       media: JSON.parse(r.media),
+      embed: r.embed ? JSON.parse(r.embed) : null,
+      truncated: Boolean(r.truncated),
       tags: (JSON.parse(r.tags) as string[]).sort((a, b) => a.localeCompare(b)),
     })),
   );

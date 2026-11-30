@@ -7,6 +7,22 @@ export type MediaItem = {
   height?: number;
 };
 
+/** A quoted tweet. `unavailable` when it was deleted/protected and only its link is known. */
+export type QuoteEmbed = {
+  kind: "quote";
+  url: string;
+  id?: string;
+  author: string;
+  authorName?: string;
+  text?: string;
+  createdAt?: string;
+  media: MediaItem[];
+  unavailable?: boolean;
+};
+export type ArticleEmbed = { kind: "article"; url: string; title: string; preview?: string; cover?: MediaItem };
+export type LinkEmbed = { kind: "link"; url: string; title: string; description?: string; domain?: string; image?: MediaItem };
+export type Embed = QuoteEmbed | ArticleEmbed | LinkEmbed;
+
 export type Tweet = {
   id: string;
   url: string;
@@ -16,6 +32,10 @@ export type Tweet = {
   author_name: string | null;
   created_at: string | null;
   media: MediaItem[];
+  /** Quoted tweet, X article or link card (null before `npm run enrich -- --refresh`). */
+  embed: Embed | null;
+  /** Long tweet whose text stops at ~280 characters (the rest is only on X). */
+  truncated: boolean;
   tags: string[];
   /** Set when the tweet is in the trash (kept in the DB so re-imports skip it). */
   deleted_at: string | null;

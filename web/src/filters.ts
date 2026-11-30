@@ -45,12 +45,23 @@ const escapeRe = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\
 function buildMatcher(query: string, exact: boolean): ((t: Tweet) => boolean) | null {
   const terms = query.split(",").map((s) => s.trim()).filter(Boolean);
   if (!terms.length) return null;
+  // A pasted tweet link or id finds that tweet.
+  const ids = terms.map((s) => (/^\d{8,}$/.test(s) ? s : /\/status\/(\d+)/.exec(s)?.[1])).filter(Boolean);
+  if (ids.length === terms.length) return (t) => ids.includes(t.id);
   const alt = terms.map(escapeRe).join("|");
   // "Word" = letters/digits in any script, so "#malfoid" matches "malfoid" exactly.
   const re = exact
     ? new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${alt})(?![\p{L}\p{N}_])`, "iu")
     : new RegExp(alt, "iu");
-  return (t) => re.test(`${t.text ?? ""} ${t.author} ${t.author_name ?? ""}`);
+  return (t) => re.test(`${t.text ?? ""} ${t.author} ${t.author_name ?? ""} ${embedText(t)}`);
+}
+
+/** Searchable text of a quote, article or link card. */
+function embedText({ embed: e }: Tweet) {
+  if (!e) return "";
+  if (e.kind === "quote") return `${e.text ?? ""} ${e.author} ${e.authorName ?? ""}`;
+  if (e.kind === "article") return `${e.title} ${e.preview ?? ""}`;
+  return `${e.title} ${e.description ?? ""} ${e.domain ?? ""}`;
 }
 
 const time = (t: Tweet) => (t.created_at ? Date.parse(t.created_at) : Number.NaN);
