@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { BulkTag } from "./components/BulkTag.tsx";
 import { Masonry } from "./components/Masonry.tsx";
 import { Segmented } from "./components/Segmented.tsx";
+import { SettingsPanel } from "./components/SettingsPanel.tsx";
 import { TagFilter } from "./components/TagFilter.tsx";
 import { UndoToast } from "./components/UndoToast.tsx";
 import { applyFilters, countTags, KINDS, MATCHES, SORTS, UNTAGGED, type Kind, type Sort } from "./filters.ts";
 import { useTweets } from "./hooks/useTweets.ts";
+import { SettingsContext, usePersistedSettings } from "./settings.ts";
 
 const PAGE = 60;
 
@@ -19,6 +21,7 @@ export function App() {
   const [sort, setSort] = useState<Sort>("saved");
   const [kind, setKind] = useState<Kind>("all");
   const [shown, setShown] = useState(PAGE);
+  const [settings, updateSettings] = usePersistedSettings();
 
   // Tag counts and totals only consider tweets that aren't in the trash.
   const live = useMemo(() => (tweets ?? []).filter((t) => !t.deleted_at), [tweets]);
@@ -29,7 +32,7 @@ export function App() {
   const cleanUp = () => {
     const n = broken.length;
     if (confirm(`Move ${n} tweet${n === 1 ? "" : "s"} that can't be loaded to the trash? You can restore them from there.`))
-      trashMany(broken.map((t) => t.id), true);
+      void trashMany(broken.map((t) => t.id), true);
   };
   const allTags = useMemo(() => countTags(live), [live]);
   const tagNames = useMemo(() => allTags.map(([n]) => n), [allTags]);
@@ -78,7 +81,7 @@ export function App() {
     );
 
   return (
-    <>
+    <SettingsContext.Provider value={settings}>
       <header>
         <div class="bar">
           <div class="side">
@@ -151,6 +154,7 @@ export function App() {
       />
       {!filtered.length && <div class="empty">{showTrash && !trashCount ? "The trash is empty." : "Nothing matches."}</div>}
       <UndoToast last={last} undo={undo} />
-    </>
+      <SettingsPanel settings={settings} onChange={updateSettings} />
+    </SettingsContext.Provider>
   );
 }

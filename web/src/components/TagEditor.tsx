@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { suggestTags, useSettings } from "../settings.ts";
 
 export function TagEditor({ tags, all, onChange }: {
   tags: string[];
@@ -11,10 +12,11 @@ export function TagEditor({ tags, all, onChange }: {
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 
+  const list = useRef<HTMLUListElement>(null);
+  const settings = useSettings();
+
   const v = value.trim();
-  const suggestions = all
-    .filter((g) => !tags.includes(g) && g.toLowerCase().includes(v.toLowerCase()))
-    .slice(0, 8);
+  const suggestions = suggestTags(all, v, (g) => tags.includes(g), settings);
   const exact = all.some((g) => g.toLowerCase() === v.toLowerCase());
   const options = [...suggestions, ...(v && !exact ? [`+ ${v}`] : [])];
 
@@ -22,6 +24,8 @@ export function TagEditor({ tags, all, onChange }: {
     if (open) input.current?.focus();
   }, [open]);
   useEffect(() => setHi(0), [value]);
+  // The list scrolls: keep the keyboard-highlighted option visible.
+  useEffect(() => list.current?.querySelector(".on")?.scrollIntoView({ block: "nearest" }), [hi]);
 
   const close = () => {
     setOpen(false);
@@ -83,7 +87,7 @@ export function TagEditor({ tags, all, onChange }: {
             onKeyDown={onKeyDown}
           />
           {options.length > 0 && (
-            <ul class="suggest" id={listId} role="listbox">
+            <ul class="suggest" id={listId} role="listbox" ref={list}>
               {options.map((o, j) => (
                 <li
                   key={o}

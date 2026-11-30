@@ -346,6 +346,9 @@ main { padding: 8px; }
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .suggest li { padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 13px; }
 .suggest li.on { background: var(--accent-bg); color: var(--accent); }
@@ -383,3 +386,56 @@ main { padding: 8px; }
   font-size: 11px;
   font-weight: 400;
 }
+
+/* Gear at the bottom left, above the card wall; the panel opens above it. */
+.settings {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.settings-gear {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card-hi);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+}
+.settings-gear:hover, .settings-gear.on { color: var(--accent); border-color: var(--accent); }
+.settings-gear svg { transition: transform 0.3s; }
+.settings-gear.on svg { transform: rotate(60deg); }
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.settings-panel h2 { font-size: 13px; margin: 0; }
+.setting { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.setting .view-label { width: 44px; }
+.setting-limit { display: flex; align-items: center; gap: 4px; }
+.setting input[type="number"] {
+  width: 64px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.setting input[type="number"]:focus { outline: none; border-color: var(--accent); }
+.setting input:disabled { opacity: 0.5; }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { suggestTags, useSettings } from "../settings.ts";
 
 /** Tag picker + "tag all N": adds one tag to every tweet the current filters show. */
 export function BulkTag({ count, tagNames, onApply }: {
@@ -14,10 +15,13 @@ export function BulkTag({ count, tagNames, onApply }: {
   // Reuse an existing tag's spelling when it only differs by case.
   const raw = value.trim();
   const tag = tagNames.find((g) => g.toLowerCase() === raw.toLowerCase()) ?? raw;
-  const options = tagNames.filter((g) => g.toLowerCase().includes(raw.toLowerCase()) && g !== tag).slice(0, 8);
+  const options = suggestTags(tagNames, raw, (g) => g === tag, useSettings());
   const plural = (n: number) => (n === 1 ? "" : "s");
+  const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => setHi(-1), [value]);
+  // The list scrolls: keep the keyboard-highlighted option visible.
+  useEffect(() => list.current?.querySelector(".on")?.scrollIntoView({ block: "nearest" }), [hi]);
 
   const pick = (name: string) => {
     setValue(name);
@@ -94,7 +98,7 @@ export function BulkTag({ count, tagNames, onApply }: {
           </button>
         )}
         {showList && (
-          <ul class="suggest bulk-suggest" id="bulk-tag-list" role="listbox">
+          <ul class="suggest bulk-suggest" id="bulk-tag-list" role="listbox" ref={list}>
             {options.map((o, j) => (
               <li
                 key={o}
