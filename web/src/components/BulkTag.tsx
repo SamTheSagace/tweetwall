@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { suggestTags, useSettings } from "../settings.ts";
 
-/** Tag picker + "tag all N": adds one tag to every tweet the current filters show. */
-export function BulkTag({ count, tagNames, onApply }: {
+/**
+ * Tag picker + "tag all N": adds one tag to every tweet the current filters
+ * show, or only to the hand-picked ones when some cards are selected.
+ */
+export function BulkTag({ value, onValue: setValue, count, picking, tagNames, onApply }: {
+  value: string;
+  onValue: (value: string) => void;
   count: number;
+  /** True when `count` is the number of hand-picked cards rather than all results. */
+  picking: boolean;
   tagNames: string[];
   onApply: (tag: string) => Promise<number>;
 }) {
-  const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
   const [busy, setBusy] = useState(false);
@@ -30,7 +36,7 @@ export function BulkTag({ count, tagNames, onApply }: {
 
   const submit = async (e: Event) => {
     e.preventDefault();
-    if (!tag || !count || !confirm(`Add the tag "${tag}" to ${count} tweet${plural(count)}?`)) return;
+    if (!tag || !count || !confirm(`Add the tag "${tag}" to ${count} ${picking ? "selected " : ""}tweet${plural(count)}?`)) return;
     setBusy(true);
     try {
       const added = await onApply(tag);
@@ -77,7 +83,7 @@ export function BulkTag({ count, tagNames, onApply }: {
         <input
           value={value}
           placeholder="tag…"
-          aria-label="Tag to add to all results"
+          aria-label="Tag to add to the results or selected tweets"
           role="combobox"
           aria-expanded={showList}
           aria-controls="bulk-tag-list"
@@ -117,7 +123,7 @@ export function BulkTag({ count, tagNames, onApply }: {
         )}
       </div>
       <button class="chip bulk" type="submit" disabled={busy || !tag || !count}>
-        + tag all {count}
+        + tag all {picking && "selected "}{count}
       </button>
     </form>
   );

@@ -29,6 +29,9 @@ export function Masonry(props: {
   tagNames: string[];
   onTags: (id: string, tags: string[]) => void;
   onTrash: (id: string, trashed: boolean) => void;
+  /** Ids of the hand-picked tweets, or null when cards aren't selectable. */
+  picked: Set<string> | null;
+  onPick: (id: string) => void;
   onEnd: () => void;
 }) {
   const n = useColumns();
@@ -76,7 +79,16 @@ export function Masonry(props: {
   }, []);
 
   const card = (t: Tweet) => (
-    <Card key={t.id} tweet={t} tagNames={props.tagNames} onTags={props.onTags} onTrash={props.onTrash} />
+    <Card
+      key={t.id}
+      tweet={t}
+      tagNames={props.tagNames}
+      onTags={props.onTags}
+      onTrash={props.onTrash}
+      selectable={props.picked !== null}
+      picked={props.picked?.has(t.id) ?? false}
+      onPick={props.onPick}
+    />
   );
 
   return (

@@ -55,7 +55,7 @@ export function useTweets() {
     const { tag, added } = await addTagToMany(name, ids);
     const set = new Set(added);
     setTweets((ts) => ts!.map((t) => (set.has(t.id) ? { ...t, tags: [...t.tags, tag].sort(byName) } : t)));
-    if (added.length) setLast({ kind: "bulk", tag, ids: added, label: `Added "${tag}" to ${added.length} tweets` });
+    if (added.length) setLast({ kind: "bulk", tag, ids: added, label: `Added "${tag}" to ${added.length} tweet${added.length === 1 ? "" : "s"}` });
     return added.length;
   };
 

@@ -14,26 +14,48 @@ const TrashIcon = () => (
   </svg>
 );
 
-export function Card({ tweet: t, tagNames, onTags, onTrash }: {
+export function Card({ tweet: t, tagNames, onTags, onTrash, selectable, picked, onPick }: {
   tweet: Tweet;
   tagNames: string[];
   onTags: (id: string, tags: string[]) => void;
   onTrash: (id: string, trashed: boolean) => void;
+  /** While a bulk tag is chosen, clicking the card picks it instead of opening the tweet. */
+  selectable: boolean;
+  picked: boolean;
+  onPick: (id: string) => void;
 }) {
   const trashed = Boolean(t.deleted_at);
   const date = t.created_at ? new Date(t.created_at).toLocaleDateString() : null;
   const ok = t.status === "ok";
+  // Capture phase, so it runs before any link in the card. Buttons (media
+  // arrows, "show more", tags) keep working.
+  const pickOnClick = (e: MouseEvent) => {
+    if ((e.target as Element).closest("button, .tag-input")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onPick(t.id);
+  };
+  const classes = [
+    "card",
+    !t.media.length && !t.embed && "text-only",
+    !ok && "dim",
+    selectable && "selectable",
+    picked && "picked",
+  ];
   return (
-    <article class={`card ${t.media.length || t.embed ? "" : "text-only"} ${ok ? "" : "dim"}`}>
+    <article class={classes.filter(Boolean).join(" ")} onClickCapture={selectable ? pickOnClick : undefined}>
       {t.media.length > 0 && <Media tweet={t} />}
-      <button
-        class={`trash-btn ${trashed ? "restore" : ""}`}
-        onClick={() => onTrash(t.id, !trashed)}
-        title={trashed ? "Restore" : "Move to trash"}
-        aria-label={trashed ? "Restore" : "Move to trash"}
-      >
-        {trashed ? "restore" : <TrashIcon />}
-      </button>
+      {picked && <span class="sr-only">Selected</span>}
+      {!selectable && (
+        <button
+          class={`trash-btn ${trashed ? "restore" : ""}`}
+          onClick={() => onTrash(t.id, !trashed)}
+          title={trashed ? "Restore" : "Move to trash"}
+          aria-label={trashed ? "Restore" : "Move to trash"}
+        >
+          {trashed ? "restore" : <TrashIcon />}
+        </button>
+      )}
       {ok && t.text && <TweetText text={t.text} truncated={t.truncated} url={t.url} />}
       {!ok && <p class="text muted">{statusText(t.status)}</p>}
       {t.embed && <Embed embed={t.embed} />}

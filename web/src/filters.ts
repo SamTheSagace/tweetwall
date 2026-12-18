@@ -16,6 +16,8 @@ export type Filters = {
   exact: boolean;
   selected: string[];
   matchAll: boolean;
+  /** Hide tweets that have any of these tags, whatever `matchAll` says. */
+  excluded: string[];
   kind: Kind;
   sort: Sort;
   /** Show only trashed tweets instead of only live ones. */
@@ -35,6 +37,9 @@ function matchesTags(t: Tweet, selected: string[], matchAll: boolean) {
   const has = (g: string) => t.tags.includes(g);
   return matchAll ? tags.every(has) : tags.some(has);
 }
+
+const isExcluded = (t: Tweet, excluded: string[]) =>
+  excluded.some((g) => (g === UNTAGGED ? !t.tags.length : t.tags.includes(g)));
 
 const escapeRe = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
@@ -83,7 +88,12 @@ function sortByDate(list: Tweet[], sort: Sort) {
 export function applyFilters(tweets: Tweet[], f: Filters) {
   const matches = buildMatcher(f.query, f.exact);
   const list = tweets.filter(
-    (t) => Boolean(t.deleted_at) === f.trash && matchesKind(t, f.kind) && matchesTags(t, f.selected, f.matchAll) && (!matches || matches(t)),
+    (t) =>
+      Boolean(t.deleted_at) === f.trash &&
+      matchesKind(t, f.kind) &&
+      matchesTags(t, f.selected, f.matchAll) &&
+      !isExcluded(t, f.excluded) &&
+      (!matches || matches(t)),
   );
   return sortByDate(list, f.sort);
 }

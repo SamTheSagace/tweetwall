@@ -7,6 +7,9 @@
   --muted: #b0b0bc;
   --accent: #22c55e;
   --accent-bg: #0c3a1f;
+  --picked: #ea580c;
+  --exclude: #f87171;
+  --exclude-bg: #451a1a;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -19,6 +22,9 @@
     --muted: #55555f;
     --accent: #166534;
     --accent-bg: #d1fadf;
+    --picked: #c2410c;
+    --exclude: #b91c1c;
+    --exclude-bg: #fee2e2;
     color-scheme: light;
   }
 }
@@ -44,10 +50,11 @@ header {
   border-bottom: 1px solid var(--line);
   padding: 12px 16px;
 }
-/* Title + tags | search (centered) | view options. Stacks on narrow screens. */
+/* Title + tags | search | view options. The search sits right next to the view
+   options so the tags get all the remaining width. Stacks on narrow screens. */
 .bar {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 640px) 1fr;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 640px) auto;
   align-items: center;
   gap: 24px;
 }
@@ -97,7 +104,7 @@ h1 { font-size: 16px; margin: 0; letter-spacing: -0.02em; }
 }
 .search-row .seg { background: var(--bg); }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .bar { grid-template-columns: 1fr; }
   .view { align-items: flex-start; }
 }
@@ -130,15 +137,14 @@ h1 { font-size: 16px; margin: 0; letter-spacing: -0.02em; }
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--accent-bg); color: var(--accent); }
 .count { color: var(--muted); font-variant-numeric: tabular-nums; }
-/* Scrolls instead of pushing the header taller when there are many tags. */
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 92px;
-  overflow-y: auto;
-}
-.filters:empty { display: none; }
+/* Two 32px lines of chips (26px + 6px gap). The controls float at the end of the
+   second line, pushed down by ::before, and the chips flow around them. */
+.filters { display: flow-root; max-height: 64px; margin-bottom: -6px; overflow: clip; }
+.filters.expanded { max-height: none; }
+.filters::before { content: ""; float: right; width: 0; height: 32px; }
+.filters .chip { height: 26px; margin: 0 6px 6px 0; vertical-align: top; white-space: nowrap; }
+.filter-controls { float: right; clear: right; display: flex; gap: 6px; margin-bottom: 6px; }
+.filters .filter-controls .chip { margin: 0; }
 .chip {
   background: var(--card);
   border: 1px solid var(--line);
@@ -147,6 +153,9 @@ h1 { font-size: 16px; margin: 0; letter-spacing: -0.02em; }
 }
 .chip small { color: var(--muted); }
 .chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+.chip.excluded { background: var(--exclude-bg); border-color: var(--exclude); color: var(--exclude); }
+.chip.excluded .chip-name { text-decoration: line-through; }
+.chip.more-tags { color: var(--accent); }
 .chip.mode, .chip.clear { border-style: dashed; color: var(--muted); }
 
 .chip:disabled { opacity: 0.5; cursor: default; }
@@ -293,6 +302,15 @@ main { padding: 8px; }
 .trash-btn.restore:hover { background: var(--accent); filter: brightness(1.1); }
 @media (hover: none) { .trash-btn { opacity: 1; } }
 .trash-toggle { align-self: flex-end; }
+
+/* A bulk tag is chosen: cards are ready to be picked (dashed green edge,
+   solid on hover), then picked (orange ring). Neither state changes the card's size. */
+.card.selectable { cursor: pointer; border: 1px dashed color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.card.selectable:hover { border-style: solid; border-color: var(--accent); }
+.card.picked, .card.picked:hover {
+  border: 1px solid var(--picked);
+  box-shadow: 0 0 0 2px var(--picked);
+}
 .card .tags { position: relative; }
 .card .tags:focus-within { z-index: 2; }
 
